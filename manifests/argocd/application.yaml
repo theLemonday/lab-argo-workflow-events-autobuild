@@ -1,0 +1,20 @@
+---
+# manifests/argocd/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: celery-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/admin/celery-worker.git
+    targetRevision: HEAD
+    path: k8s/
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: celery-worker
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

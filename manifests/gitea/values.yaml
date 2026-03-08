@@ -1,0 +1,27 @@
+---
+# manifests/gitea/values.yaml
+service:
+  http:
+    type: NodePort
+    nodePort: 30080
+
+gitea:
+  admin:
+    username: admin
+    password: admin1234
+    email: admin@local.dev
+  config:
+    database:
+      DB_TYPE: sqlite3
+    webhook:
+      ALLOWED_HOST_LIST: '*'
+
+postgresql:
+  enabled: false
+
+postgresql-ha:
+  enabled: false
+
+persistence:
+  enabled: true
+  size: 1Gi

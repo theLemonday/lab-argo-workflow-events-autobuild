@@ -1,0 +1,76 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: celery-worker-build
+  namespace: argo
+spec:
+  entrypoint: build-push
+  arguments:
+    parameters:
+      - name: commit-sha
+        value: latest
+  volumes:
+    - name: workspace
+      emptyDir: {}
+    - name: buildah-cache
+      persistentVolumeClaim:
+        claimName: buildah-cache-pvc  # persistent so cache survives across workflow runs
+  templates:
+    - name: build-push
+      dag:
+        tasks:
+          - name: clone-and-build
+            template: buildah-build
+            arguments:
+              parameters:
+                - name: commit-sha
+                  value: '{{workflow.parameters.commit-sha}}'
+
+    - name: buildah-build
+      inputs:
+        parameters:
+          - name: commit-sha
+      initContainers:
+        - name: git-clone
+          image: alpine/git:latest
+          command:
+            - git
+            - clone
+            - http://admin:admin1234@gitea-http.gitea.svc.cluster.local:3000/admin/celery-worker.git
+            - /workspace
+          mirrorVolumeMounts: true
+      container:
+        image: quay.io/buildah/stable:latest
+        securityContext:
+          privileged: true  # needed for overlay storage driver
+        env:
+          - name: STORAGE_DRIVER
+            value: overlay
+          - name: BUILDAH_LAYERS
+            value: 'true'             # enable layer caching
+        command:
+          - sh
+          - -c
+          - |
+            buildah bud \
+              --layers \
+              --cache-from kind-registry:5000/celery-worker-cache \
+              --cache-to   kind-registry:5000/celery-worker-cache \
+              --tls-verify=false \
+              --tag kind-registry:5000/celery-worker:{{inputs.parameters.commit-sha}} \
+              --tag kind-registry:5000/celery-worker:latest \
+              /workspace
+
+            buildah push \
+              --tls-verify=false \
+              kind-registry:5000/celery-worker:{{inputs.parameters.commit-sha}}
+
+            buildah push \
+              --tls-verify=false \
+              kind-registry:5000/celery-worker:latest
+        volumeMounts:
+          - name: workspace
+            mountPath: /workspace
+          - name: buildah-cache
+            mountPath: /var/lib/containers  # buildah stores layers here

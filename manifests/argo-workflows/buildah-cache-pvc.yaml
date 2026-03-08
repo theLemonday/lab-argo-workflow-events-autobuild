@@ -1,0 +1,12 @@
+---
+# manifests/argo-workflows/buildah-cache-pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: buildah-cache-pvc
+  namespace: argo
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi

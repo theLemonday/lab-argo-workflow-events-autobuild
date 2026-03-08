@@ -1,0 +1,9 @@
+
+configs:
+  jetstream:
+    # default stream config applied to all EventBus JetStream streams
+    streamConfig:
+      # number of NATS JetStream server replicas
+      # must be 1 for a single-node kind cluster
+      # production should use 3 (odd number for raft consensus)
+      replicas: 1

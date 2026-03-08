@@ -1,0 +1,26 @@
+
+server:
+  # auth modes for the argo server UI and API
+  # "server" = no token required, suitable for local dev
+  # other options: "client" (token required), "sso" (OIDC)
+  authModes:
+    - server
+
+workflow:
+  serviceAccount:
+    # create a dedicated SA for workflow pods
+    # if false, pods run as "default" SA which has no argo permissions
+    create: true
+    name: workflow-sa
+  rbac:
+    # create the RoleBinding that grants workflow-sa permission to
+    # create workflowtaskresults, get pods/logs, etc.
+    # if false you must manage RBAC manually
+    create: true
+
+controller:
+  # namespaces the workflow controller watches for Workflow objects
+  # by default it watches all namespaces
+  # restricting to "argo" is safer for a dedicated CI namespace
+  workflowNamespaces:
+    - argo

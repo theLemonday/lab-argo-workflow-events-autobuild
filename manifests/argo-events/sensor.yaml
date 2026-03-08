@@ -1,0 +1,40 @@
+---
+# manifests/argo-events/sensor.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: gitea-push-sensor
+  namespace: argo-events
+spec:
+  dependencies:
+    - name: push-dep
+      eventSourceName: gitea-webhook
+      eventName: gitea-push
+  triggers:
+    - template:
+        name: trigger-build
+        k8s:
+          operation: create
+          source:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Workflow
+              metadata:
+                generateName: celery-worker-build-
+                namespace: argo
+              spec:
+                arguments:
+                  parameters:
+                    - name: commit-sha  # add this — the name field that was missing
+                      value: latest  # default, gets overwritten by the parameter below
+                workflowTemplateRef:
+                  name: celery-worker-build
+          parameters:
+            - src:
+                dependencyName: push-dep
+                dataKey: body.after
+              dest: spec.arguments.parameters.0.value  # overwrites the value above
+        retryStrategy:
+          steps: 3
+  template:
+    serviceAccountName: argo-events-workflow-sa
